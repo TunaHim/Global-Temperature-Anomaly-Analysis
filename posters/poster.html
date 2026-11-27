@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Poster · Global temperature anomalies with xarray and Dask</title>
+<link rel="stylesheet" href="poster.css">
+<style>:root { --a1: #c8553d; --a1dark: #9c3b27; --a1light: #f2b8a8; --a2: #2a78d6; --tint: #fbece8; } .b { --c: #2a78d6; }</style>
+</head>
+<body>
+<header>
+  <div>
+    <p class="kind">Geospatial climate data · scientific Python</p>
+    <h1>How Much Warmer Was 1991–2020?
+      <span>Global surface temperature anomalies with xarray, Dask, cartopy and GeoPandas</span></h1>
+    <p class="byline"><b>Himansu Kesari Pradhan</b> · portfolio project, 2024 · github.com/TunaHim/Global-Temperature-Anomaly-Analysis</p>
+  </div>
+  <div class="qr"><img src="figures/qr.svg" alt="QR code to the GitHub repository"><small>Code and executed<br>notebook on GitHub</small></div>
+</header>
+
+<div class="message">Compared with 1951–1980, the 1991–2020 climate was <b>0.6 °C warmer</b> on global average, and the Arctic
+<b>1.4 °C warmer</b>, more than twice as much, with the largest excess in autumn and winter.</div>
+
+<main>
+<div class="col">
+  <section>
+    <h2>Aim</h2>
+    <p class="question">Build a reusable template for gridded climate data: load NetCDF, explore it lazily with Dask, compute
+      climatologies, map them, and save the result, using NASA's global temperature record as the example.</p>
+  </section>
+  <section>
+    <h2>Data</h2>
+    <table class="t">
+      <tr><th>Dataset</th><td>NASA GISTEMP v4, combined land and ocean, 1200 km smoothing (via NOAA PSL)</td></tr>
+      <tr><th>Field</th><td>monthly long-term mean of surface temperature anomalies, 1991–2020</td></tr>
+      <tr><th>Baseline</th><td>anomalies relative to 1951–1980</td></tr>
+      <tr><th>Grid</th><td>2° × 2°, 90 × 180 cells, 12 calendar months</td></tr>
+    </table>
+  </section>
+  <section>
+    <h2>Workflow</h2>
+    <div class="steps" style="--n:3">
+      <div class="step"><b>1 · Load &amp; check</b>xarray dataset, units, ranges, missing values</div>
+      <div class="step"><b>2 · Lazy compute</b>Dask arrays: metadata first, data only when needed</div>
+      <div class="step"><b>3 · Climatology</b>mean over months, longitudes shifted to −180…180</div>
+      <div class="step"><b>4 · Maps</b>cartopy and GeoPandas country borders</div>
+      <div class="step"><b>5 · Benchmark</b>run time with and without Dask</div>
+      <div class="step"><b>6 · Save</b>climatology written back to NetCDF</div>
+    </div>
+    <img class="fig" src="figures/four_months.png" alt="Temperature anomaly maps for January, April, July and October" style="width:100%;margin:2mm auto 1mm">
+    <p class="cap">Notebook output: anomaly maps for January, April, July and October (the thin white line is the 0°/360° seam of the original grid).</p>
+  </section>
+</div>
+
+<div class="col">
+  <section>
+    <h2><small>Result 1 · where</small>Warming by season</h2>
+    <img class="fig" src="figures/season_maps.svg" alt="Anomaly maps for December-February and June-August" style="width:90%;margin:1.5mm auto">
+    <p class="cap">1991–2020 minus 1951–1980 (°C) for northern winter (top) and summer (bottom).</p>
+    <div class="find">Warming is almost everywhere. It is strongest over the <b>Arctic and northern continents in winter</b>, up to
+      <b>+2.3 °C</b> in the annual mean of single cells; only small patches near Antarctica show cooling.</div>
+  </section>
+  <section>
+    <h2><small>Result 2 · when</small>Latitude by month</h2>
+    <img class="fig" src="figures/zonal_month.svg" alt="Zonal-mean anomaly by latitude and calendar month" style="width:92%;margin:1.5mm auto">
+    <p class="cap">Zonal-mean anomaly (°C) for each calendar month. Drawn for this poster from the data in the repository.</p>
+  </section>
+</div>
+
+<div class="col">
+  <section>
+    <h2><small>Key numbers</small>1991–2020 vs 1951–1980</h2>
+    <div class="callouts">
+      <div class="co"><b>+0.61 °C</b><strong>global mean</strong><span>area-weighted, annual</span></div>
+      <div class="co"><b>+1.43 °C</b><strong>Arctic, north of 60° N</strong><span>2.3 × the global mean</span></div>
+      <div class="co"><b>+0.75 / +0.48</b><strong>N / S hemisphere</strong><span>land-rich north warms more</span></div>
+    </div>
+    <img class="fig" src="figures/zonal_profile.svg" alt="Annual zonal-mean anomaly by latitude" style="margin-top:3mm">
+    <p class="cap">Annual zonal-mean anomaly: the curve climbs steeply north of 60° N.</p>
+    <div class="find">Arctic excess is seasonal: <b>+1.6 to +2.0 °C</b> from October to March, but only <b>+0.7–0.8 °C</b>
+      in July and August, consistent with sea-ice loss releasing heat in the cold season.</div>
+  </section>
+  <section class="b">
+    <h2><small>Result 3 · computing</small>When does Dask pay off?</h2>
+    <table class="t">
+      <tr><th>Task</th><th>xarray / NumPy</th><th>Dask</th></tr>
+      <tr><td>Small: threshold filter</td><td><b>0.02 s</b></td><td>0.84 s</td></tr>
+      <tr><td>Larger: heavy element-wise maths</td><td>3.61 s</td><td><b>2.59 s</b></td></tr>
+    </table>
+    <div class="find">For small arrays Dask's task scheduling costs more than it saves. Once the work is heavy enough, parallel
+      chunks make it <b>about 30% faster</b>, and lazy loading keeps memory low for data that do not fit in RAM.</div>
+  </section>
+  <section class="take">
+    <h2>Take-home</h2>
+    <ol>
+      <li>The record shows <b>Arctic amplification</b>: the far north warmed more than twice the global mean.</li>
+      <li>A short, documented <b>xarray + Dask template</b> handles the full path from NetCDF to maps and back to NetCDF.</li>
+    </ol>
+  </section>
+  <section style="--c:#7a8396">
+    <h2 style="font-size:16pt">Limitations</h2>
+    <p class="small">One pre-averaged climatology, so no year-to-year trend. 1200 km smoothing spreads sparse polar stations over large
+      areas. Timings are single runs on Google Colab.</p>
+  </section>
+</div>
+</main>
+
+<footer>
+  <span>Data: GISTEMP Team, NASA GISS Surface Temperature Analysis v4; Lenssen et al. (2019) · provided by NOAA PSL · Tools: xarray, Dask, cartopy, GeoPandas</span>
+  <span>Season maps, zonal chart and key numbers computed for this poster from the file in the repository</span>
+</footer>
+</body>
+</html>
